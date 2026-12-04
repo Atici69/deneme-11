@@ -61,6 +61,9 @@
   .part .brand{display:inline-block;background:#1a3a2e;color:#5fe0a8;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:800}
   .part .price{font-size:16px;font-weight:900;margin-top:8px;color:#fff}
   .part .stock{font-size:11px;color:#5fe0a8;margin-top:2px}
+  .part .price.sor{font-size:13px;color:var(--warn);font-weight:800}
+  .part .stock.yok{color:var(--warn)}
+  .part .stock.belirsiz{color:var(--muted)}
   .empty{padding:30px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:12px}
   .err{background:#3a1620;border:1px solid #7a2436;color:#ffb4c2;padding:12px;border-radius:10px;font-size:13px;margin-top:12px}
   .ok{background:#0f2e26;border:1px solid #1f5a4a;color:#a9f0d0;padding:12px;border-radius:10px;font-size:13px;margin-top:12px}
@@ -141,8 +144,8 @@
   </div>
 
   <div class="foot">
-    <b>Not:</b> Parça listesi örnek (demo) verisidir; gerçek stok/fiyat değildir. VIN tanıma NHTSA vPIC ile canlı çalışır.<br>
-    Gerçek katalog için: emshcloud / SoloCatalog (100 ücretsiz istek) veya toptancı XML feed entegre edilir.
+    <b>Not:</b> Parça listesi örnek (demo) verisidir. <b>Fiyat ve stok</b> bilgisi <code>fiyatlar.csv</code> dosyasından gelir; listede olmayan parçalarda <b>"Fiyat için sor"</b> yazar.<br>
+    VIN tanıma NHTSA vPIC ile canlı çalışır. &nbsp;·&nbsp; Fiyat listesi: <b id="fiyatSayi">yükleniyor…</b>
   </div>
 </div>
 
@@ -197,6 +200,62 @@ const $ = s => document.querySelector(s);
 const money = n => new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n) + " ₺";
 
 let state = { vehicle:null, filterText:null, mode:null, last:[] };
+
+// ---------- Fiyat listesi (fiyatlar.csv) ----------
+// Fiyat/stok katalogdan gelmez; bu dosyadan gelir. Eşleşmeyen parçada "Fiyat için sor" yazılır.
+const FIYAT_CSV = "fiyatlar.csv";
+const norm = s => String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+let FIYATLAR = new Map();
+
+function csvAyir(satir){
+  const out=[]; let cur="", tirnak=false;
+  for(let i=0;i<satir.length;i++){
+    const c=satir[i];
+    if(c==='"'){ if(tirnak && satir[i+1]==='"'){ cur+='"'; i++; } else { tirnak=!tirnak; } }
+    else if(c==="," && !tirnak){ out.push(cur); cur=""; }
+    else cur+=c;
+  }
+  out.push(cur);
+  return out.map(x=>x.trim());
+}
+
+async function fiyatlariYukle(){
+  try{
+    const res = await fetch(FIYAT_CSV + "?v=" + Date.now(), {cache:"no-store"});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const txt = (await res.text()).replace(/^\uFEFF/,"");
+    const satirlar = txt.split(/\r?\n/).filter(s=>s.trim()!=="");
+    const bas = csvAyir(satirlar[0]).map(h=>h.toLowerCase());
+    const iOem = bas.indexOf("oem"), iF = bas.indexOf("fiyat"), iS = bas.indexOf("stok");
+    if(iOem<0 || iF<0) throw new Error("Başlık satırı hatalı (oem,fiyat,stok)");
+    const m = new Map();
+    for(let i=1;i<satirlar.length;i++){
+      const k = csvAyir(satirlar[i]);
+      const nk = norm(k[iOem]);
+      if(!nk) continue;
+      const f = parseFloat(String(k[iF]||"").replace(",","."));
+      const s = parseInt(String(k[iS]||"0"),10);
+      m.set(nk, { fiyat: isNaN(f)?null:f, stok: isNaN(s)?0:s });
+    }
+    FIYATLAR = m;
+    const el = document.querySelector("#fiyatSayi");
+    if(el) el.textContent = m.size + " kayıt";
+  }catch(e){
+    FIYATLAR = new Map();
+    const el = document.querySelector("#fiyatSayi");
+    if(el) el.textContent = "yüklenemedi";
+    console.warn("Fiyat listesi yüklenemedi:", e.message);
+  }
+  if(document.querySelector("#results .part")) renderResults();
+}
+
+function fiyatBul(oe, marka){
+  if(!oe) return null;
+  const n = norm(oe);
+  if(FIYATLAR.has(n)) return FIYATLAR.get(n);
+  if(marka && FIYATLAR.has(norm(marka)+n)) return FIYATLAR.get(norm(marka)+n);
+  return null;
+}
 
 // ---------- Marka dropdown ----------
 const mMake = $("#mMake");
@@ -342,6 +401,17 @@ function renderResults(){
 
   el.innerHTML = list.map(p=>{
     const compatTxt = p.compat.map(c=>`${c.make} ${c.model} (${c.yf}-${c.yt})`).join(" · ");
+    const f = fiyatBul(p.oe, p.brand);
+    let fiyatHtml, stokHtml;
+    if(f && f.fiyat!=null){
+      fiyatHtml = `<div class="price">${money(f.fiyat)}</div>`;
+      stokHtml = f.stok>0
+        ? `<div class="stock">● Stokta (${f.stok} adet)</div>`
+        : `<div class="stock yok">○ Siparişle</div>`;
+    }else{
+      fiyatHtml = `<div class="price sor">Fiyat için sor</div>`;
+      stokHtml = `<div class="stock belirsiz">Stok bilgisi yok</div>`;
+    }
     return `<div class="part">
       <div>
         <div class="name">${p.name}</div>
@@ -350,8 +420,8 @@ function renderResults(){
       </div>
       <div class="right">
         <span class="brand">${p.brand}</span>
-        <div class="price">${money(p.price)}</div>
-        <div class="stock">● ${p.stock}</div>
+        ${fiyatHtml}
+        ${stokHtml}
       </div>
     </div>`;
   }).join("");
@@ -362,8 +432,13 @@ function renderResults(){
 // ---------- CSV indir ----------
 $("#csvBtn").addEventListener("click",()=>{
   if(!state.last.length) return;
-  const rows = [["Parça","Marka","OEM","Kategori","Fiyat (TL)","Uyumlu Araçlar"]];
-  state.last.forEach(p=>rows.push([p.name,p.brand,p.oe,p.cat,p.price.toFixed(2),p.compat.map(c=>`${c.make} ${c.model} ${c.yf}-${c.yt}`).join("; ")]));
+  const rows = [["Parça","Marka","OEM","Kategori","Fiyat (TL)","Stok","Uyumlu Araçlar"]];
+  state.last.forEach(p=>{
+    const f = fiyatBul(p.oe, p.brand);
+    const fTxt = (f && f.fiyat!=null) ? f.fiyat.toFixed(2) : "Fiyat için sor";
+    const sTxt = (f && f.fiyat!=null) ? (f.stok>0 ? "Stokta ("+f.stok+")" : "Siparişle") : "-";
+    rows.push([p.name,p.brand,p.oe,p.cat,fTxt,sTxt,p.compat.map(c=>`${c.make} ${c.model} ${c.yf}-${c.yt}`).join("; ")]);
+  });
   const csv = "\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");
   const blob = new Blob([csv],{type:"text/csv;charset=utf-8"});
   const a = document.createElement("a");
@@ -372,6 +447,9 @@ $("#csvBtn").addEventListener("click",()=>{
   a.click();
   URL.revokeObjectURL(a.href);
 });
+
+// ---------- Başlangıç ----------
+fiyatlariYukle();
 </script>
 </body>
 </html>
