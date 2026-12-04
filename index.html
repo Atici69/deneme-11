@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oto Parça Katalog — Şasi ile Parça Bul</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111c30; --panel2:#16233a; --line:#22314d;
+    --txt:#e8eefc; --muted:#93a4c3; --accent:#22b07d; --accent2:#0ea5e9;
+    --warn:#f59e0b; --danger:#ef4444; --chip:#1b2b44;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:
+    radial-gradient(1200px 600px at 10% -10%,#12305a 0%,transparent 60%),
+    radial-gradient(900px 500px at 100% 0%,#0f3d33 0%,transparent 55%),var(--bg);
+    color:var(--txt);min-height:100vh}
+  header{display:flex;align-items:center;gap:14px;padding:18px 28px;border-bottom:1px solid var(--line);
+    background:rgba(10,18,32,.6);backdrop-filter:blur(10px);position:sticky;top:0;z-index:10}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-weight:900;color:#04261c;font-size:18px}
+  header h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.2px}
+  header p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+  .wrap{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .card h2{font-size:14px;margin:0 0 14px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+  label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+  input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+    background:#0d1728;color:var(--txt);font-size:14px;outline:none}
+  input:focus,select:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(14,165,233,.15)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:10px;
+    border:1px solid transparent;font-size:14px;font-weight:700;cursor:pointer;transition:.15s;width:100%}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#17a06f);color:#04261c}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{background:var(--panel2);color:var(--txt);border-color:var(--line)}
+  .btn-ghost:hover{background:#1c2c46}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{flex:1;text-align:center;padding:9px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
+  .tab.active{background:#0e2b3f;color:#7fdcff;border-color:#1f5a73}
+  .veh{background:linear-gradient(135deg,#0f3d33,#12305a);border:1px solid #1f5a4a;border-radius:14px;padding:16px;margin-bottom:18px}
+  .veh .big{font-size:20px;font-weight:900}
+  .veh .sub{font-size:12.5px;color:#bfe8d8;margin-top:4px}
+  .veh .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:999px;
+    padding:4px 10px;font-size:11.5px;color:#e8f6ef}
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .meta .count{font-size:13px;color:var(--muted)}
+  .part{display:grid;grid-template-columns:1fr auto;gap:14px;padding:14px;border-radius:12px;
+    border:1px solid var(--line);background:var(--panel2);margin-bottom:10px;transition:.15s}
+  .part:hover{border-color:#2a4a6e;transform:translateY(-1px)}
+  .part .name{font-weight:800;font-size:14.5px}
+  .part .oem{font-size:12px;color:var(--accent2);font-family:ui-monospace,Consolas,monospace;margin-top:3px}
+  .part .compat{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .part .right{text-align:right;white-space:nowrap}
+  .part .brand{display:inline-block;background:#1a3a2e;color:#5fe0a8;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:800}
+  .part .price{font-size:16px;font-weight:900;margin-top:8px;color:#fff}
+  .part .stock{font-size:11px;color:#5fe0a8;margin-top:2px}
+  .empty{padding:30px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:12px}
+  .err{background:#3a1620;border:1px solid #7a2436;color:#ffb4c2;padding:12px;border-radius:10px;font-size:13px;margin-top:12px}
+  .ok{background:#0f2e26;border:1px solid #1f5a4a;color:#a9f0d0;padding:12px;border-radius:10px;font-size:13px;margin-top:12px}
+  .badge{font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:3px 8px;border-radius:6px}
+  .badge.demo{background:#3a2e10;color:#f5c451;border:1px solid #6b551c}
+  .foot{font-size:11.5px;color:var(--muted);margin-top:26px;line-height:1.7;text-align:center}
+  .foot b{color:#c7d6f0}
+  a{color:var(--accent2)}
+  .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;
+    display:inline-block;animation:spin .7s linear infinite;vertical-align:-3px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">OP</div>
+  <div>
+    <h1>Oto Parça Katalog</h1>
+    <p>Şasi (VIN) ile araç tanıma &nbsp;·&nbsp; OEM parça arama &nbsp;·&nbsp; canlı web sürümü</p>
+  </div>
+  <div style="margin-left:auto"><span class="badge demo">DEMO VERİ</span></div>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <!-- SOL: Arama paneli -->
+    <div class="card">
+      <h2>Araç / Parça Seçimi</h2>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="vin">Şasi (VIN)</div>
+        <div class="tab" data-tab="manual">Manuel Seç</div>
+      </div>
+
+      <!-- VIN -->
+      <div id="tab-vin">
+        <label>17 haneli şasi numarası (VIN)</label>
+        <input id="vinInput" maxlength="17" placeholder="Örn: 1HGCM82633A004352" autocomplete="off">
+        <button class="btn btn-primary" id="vinBtn" style="margin-top:10px">Aracı Tanı</button>
+        <button class="btn btn-ghost" id="vinExample" style="margin-top:8px">Örnek VIN dene</button>
+        <p class="hint">VIN, aracınızın ruhsatında veya şasi etiketinde yazar. Bu prototip <b>NHTSA vPIC</b> (ücretsiz) servisini kullanır. Türkiye'de bazı modellerde eksik olabilir.</p>
+      </div>
+
+      <!-- Manuel -->
+      <div id="tab-manual" class="hidden">
+        <div class="row3">
+          <div><label>Marka</label><select id="mMake"></select></div>
+          <div><label>Model (serbest)</label><input id="mModel" placeholder="Örn: Corolla"></div>
+          <div><label>Yıl</label><input id="mYear" type="number" placeholder="Örn: 2019"></div>
+        </div>
+        <button class="btn btn-primary" id="manualBtn" style="margin-top:12px">Listele</button>
+        <p class="hint">VIN bulamıyorsan marka/model/yıl seçerek devam et. Katalog demo verisiyle çalışır.</p>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--line);margin:18px 0">
+
+      <label>OEM / Parça numarası ile ara</label>
+      <input id="oemInput" placeholder="Örn: 1987432004 veya BOS-0986495132" autocomplete="off">
+      <button class="btn btn-ghost" id="oemBtn" style="margin-top:10px">OEM Ara</button>
+
+      <button class="btn btn-ghost" id="resetBtn" style="margin-top:14px">Filtreleri temizle</button>
+    </div>
+
+    <!-- SAĞ: Sonuçlar -->
+    <div>
+      <div id="vehBox" class="hidden"></div>
+
+      <div class="card">
+        <div class="meta">
+          <h2 style="margin:0">Uygun Parçalar</h2>
+          <div class="count" id="count">—</div>
+        </div>
+        <div id="results"><div class="empty">Bir araç tanıtın veya OEM numarası arayın.<br>Sonuçlar burada listelenecek.</div></div>
+        <button class="btn btn-ghost hidden" id="csvBtn" style="margin-top:14px;width:auto">↧ CSV olarak indir</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <b>Not:</b> Parça listesi örnek (demo) verisidir; gerçek stok/fiyat değildir. VIN tanıma NHTSA vPIC ile canlı çalışır.<br>
+    Gerçek katalog için: emshcloud / SoloCatalog (100 ücretsiz istek) veya toptancı XML feed entegre edilir.
+  </div>
+</div>
+
+<script>
+// ---------- Demo parça verisi (örnek katalog) ----------
+const PARTS = [
+  {name:"Fren Balatası Ön", brand:"BOSCH", oe:"BOS-0986495132", cat:"Fren", price:1350.85, stock:"Stokta", compat:[
+    {make:"HONDA", model:"Accord", yf:1998, yt:2002}, {make:"HONDA", model:"Civic", yf:1998, yt:2002}]},
+  {name:"Fren Balatası Ön", brand:"TRW", oe:"TRW-GDB2094", cat:"Fren", price:2011.60, stock:"Stokta", compat:[
+    {make:"JEEP", model:"Cherokee", yf:2014, yt:2020}]},
+  {name:"Kabin Hava Filtresi", brand:"BOSCH", oe:"1987432004", cat:"Filtre", price:420.50, stock:"Stokta", compat:[
+    {make:"BMW", model:"3 Serisi", yf:1998, yt:2005}, {make:"BMW", model:"5 Serisi", yf:1995, yt:2003}, {make:"AUDI", model:"A4", yf:2000, yt:2004}]},
+  {name:"Hava Filtresi", brand:"FILTRON", oe:"AP4006", cat:"Filtre", price:310.00, stock:"Stokta", compat:[
+    {make:"TOYOTA", model:"Auris", yf:2006, yt:2018}, {make:"TOYOTA", model:"Corolla", yf:2006, yt:2018}]},
+  {name:"Debriyaj Seti", brand:"VALEO", oe:"VAL-821449", cat:"Debriyaj", price:10264.33, stock:"Stokta", compat:[
+    {make:"SUBARU", model:"Legacy", yf:1999, yt:2009}, {make:"SUBARU", model:"Forester", yf:1999, yt:2009}]},
+  {name:"Debriyaj Seti", brand:"AISIN", oe:"KT100VE", cat:"Debriyaj", price:8250.00, stock:"Stokta", compat:[
+    {make:"TOYOTA", model:"Corolla", yf:1988, yt:2006}, {make:"TOYOTA", model:"Avensis", yf:1997, yt:2003}]},
+  {name:"Klima Kompresörü", brand:"DELPHI", oe:"MRJA38F57", cat:"Klima", price:12361.30, stock:"Stokta", compat:[
+    {make:"FIAT", model:"Egea", yf:2015, yt:2023}]},
+  {name:"Klima Kompresörü", brand:"BOSCH", oe:"1986AD1409", cat:"Klima", price:9604.80, stock:"Stokta", compat:[
+    {make:"ISUZU", model:"D-Max", yf:2012, yt:2020}]},
+  {name:"Rot Başı Sağ", brand:"DELPHI", oe:"TA3150", cat:"Süspansiyon", price:800.30, stock:"Stokta", compat:[
+    {make:"JEEP", model:"Cherokee", yf:2002, yt:2007}]},
+  {name:"Amortisör Ön", brand:"MONROE", oe:"MON-G16413", cat:"Süspansiyon", price:2150.00, stock:"Stokta", compat:[
+    {make:"FORD", model:"Focus", yf:2011, yt:2018}, {make:"FORD", model:"Fiesta", yf:2008, yt:2017}]},
+  {name:"Alternatör", brand:"VALEO", oe:"VAL-439780", cat:"Elektrik", price:6800.00, stock:"Stokta", compat:[
+    {make:"RENAULT", model:"Clio", yf:2012, yt:2019}, {make:"RENAULT", model:"Megane", yf:2008, yt:2016}]},
+  {name:"Yağ Filtresi", brand:"MAHLE", oe:"OC-310", cat:"Filtre", price:185.00, stock:"Stokta", compat:[
+    {make:"OPEL", model:"Astra", yf:2009, yt:2015}, {make:"OPEL", model:"Insignia", yf:2008, yt:2017}]},
+  {name:"Triger Seti", brand:"DAYCO", oe:"KTB-312", cat:"Motor", price:4350.00, stock:"Stokta", compat:[
+    {make:"FIAT", model:"Doblo", yf:2010, yt:2018}, {make:"FIAT", model:"Punto", yf:2005, yt:2018}]},
+  {name:"Fren Diski Ön", brand:"BREMBO", oe:"09.A417.11", cat:"Fren", price:1890.00, stock:"Stokta", compat:[
+    {make:"VOLKSWAGEN", model:"Golf", yf:2013, yt:2020}, {make:"VOLKSWAGEN", model:"Passat", yf:2011, yt:2018}]},
+  {name:"Buji Seti", brand:"BOSCH", oe:"FR7DC+", cat:"Ateşleme", price:640.00, stock:"Stokta", compat:[
+    {make:"HYUNDAI", model:"Accent", yf:2000, yt:2011}, {make:"HYUNDAI", model:"Elantra", yf:2000, yt:2010}]},
+  {name:"Su Pompası", brand:"SKF", oe:"VKPC-83613", cat:"Soğutma", price:1520.00, stock:"Stokta", compat:[
+    {make:"MERCEDES-BENZ", model:"C Serisi", yf:2007, yt:2014}]},
+  {name:"Ön Cam Sileceği", brand:"BOSCH", oe:"3397001582", cat:"Aksesuar", price:390.00, stock:"Stokta", compat:[
+    {make:"TOYOTA", model:"Corolla", yf:2013, yt:2020}, {make:"HONDA", model:"Civic", yf:2012, yt:2020}]},
+  {name:"Polen Filtresi", brand:"FILTRON", oe:"K-1155", cat:"Filtre", price:260.00, stock:"Stokta", compat:[
+    {make:"RENAULT", model:"Clio", yf:2013, yt:2020}, {make:"DACIA", model:"Logan", yf:2013, yt:2020}]},
+  {name:"Marş Motoru", brand:"DELPHI", oe:"DSD-1021", cat:"Elektrik", price:5400.00, stock:"Stokta", compat:[
+    {make:"PEUGEOT", model:"208", yf:2012, yt:2020}, {make:"CITROEN", model:"C3", yf:2012, yt:2020}]},
+  {name:"Debriyaj Baskısı", brand:"SACHS", oe:"3000950106", cat:"Debriyaj", price:3900.00, stock:"Stokta", compat:[
+    {make:"VOLKSWAGEN", model:"Golf", yf:2013, yt:2020}, {make:"SEAT", model:"Leon", yf:2013, yt:2020}]}
+];
+
+const MAKES = ["HONDA","TOYOTA","FORD","VOLKSWAGEN","FIAT","RENAULT","OPEL","HYUNDAI","BMW","MERCEDES-BENZ","AUDI","JEEP","SUBARU","ISUZU","PEUGEOT","CITROEN","SEAT","DACIA","SKODA","NISSAN","MAZDA","KIA","VOLVO","MITSUBISHI","SUZUKI"];
+
+const $ = s => document.querySelector(s);
+const money = n => new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n) + " ₺";
+
+let state = { vehicle:null, filterText:null, mode:null, last:[] };
+
+// ---------- Marka dropdown ----------
+const mMake = $("#mMake");
+MAKES.forEach(m=>{ const o=document.createElement("option"); o.value=m; o.textContent=m; mMake.appendChild(o); });
+
+// ---------- Tablar ----------
+document.querySelectorAll(".tab").forEach(t=>{
+  t.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    const isVin = t.dataset.tab==="vin";
+    $("#tab-vin").classList.toggle("hidden",!isVin);
+    $("#tab-manual").classList.toggle("hidden",isVin);
+  });
+});
+
+// ---------- VIN tanıma (NHTSA vPIC, ücretsiz) ----------
+async function decodeVIN(vin){
+  const url = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/"+encodeURIComponent(vin)+"?format=json";
+  const res = await fetch(url);
+  if(!res.ok) throw new Error("Servis yanıt vermedi ("+res.status+")");
+  const data = await res.json();
+  const r = data.Results && data.Results[0];
+  if(!r) throw new Error("VIN çözümlenemedi.");
+  return {
+    make: (r.Make||"").toUpperCase(),
+    model: r.Model||"",
+    year: r.ModelYear||"",
+    body: r.BodyClass||"",
+    engine: r.DisplacementCC ? (Math.round(parseFloat(r.DisplacementCC))+" cc") : "",
+    cyl: r.EngineCylinders||"",
+    fuel: r.FuelTypePrimary||"",
+    country: r.PlantCountry||""
+  };
+}
+
+$("#vinBtn").addEventListener("click", async ()=>{
+  const vin = $("#vinInput").value.trim().toUpperCase();
+  const box = $("#vehBox");
+  if(vin.length!==17){ box.className="err"; box.classList.remove("hidden"); box.textContent="VIN 17 karakter olmalı ("+vin.length+" girdiniz)."; return; }
+  const btn = $("#vinBtn"); const old = btn.innerHTML;
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Tanınıyor...';
+  try{
+    const v = await decodeVIN(vin);
+    state.vehicle = v; state.filterText=null;
+    renderVehicle(v, vin);
+    renderResults();
+    box.className="hidden";
+  }catch(e){
+    box.className="err"; box.classList.remove("hidden");
+    box.textContent="Hata: "+e.message+" — VIN'i kontrol edin ya da 'Manuel Seç' sekmesini kullanın.";
+  }finally{ btn.disabled=false; btn.innerHTML=old; }
+});
+
+$("#vinExample").addEventListener("click",()=>{ $("#vinInput").value="1HGCM82633A004352"; $("#vinBtn").click(); });
+
+$("#manualBtn").addEventListener("click",()=>{
+  const make = $("#mMake").value;
+  const model = $("#mModel").value.trim();
+  const year = $("#mYear").value.trim();
+  if(!make){ alert("Marka seçin."); return; }
+  state.vehicle = {make:make, model:model, year:year, body:"", engine:"", cyl:"", fuel:"", country:""};
+  state.filterText=null;
+  renderVehicle(state.vehicle, "");
+  renderResults();
+  $("#vehBox").className="hidden";
+});
+
+$("#oemBtn").addEventListener("click",()=>{
+  const q = $("#oemInput").value.trim();
+  if(!q){ alert("Bir OEM / parça numarası girin."); return; }
+  state.filterText = q; state.mode = "oem";
+  state.vehicle = null;
+  $("#vehBox").className="hidden";
+  renderResults();
+});
+
+$("#resetBtn").addEventListener("click",()=>{
+  state = { vehicle:null, filterText:null, mode:null, last:[] };
+  $("#vinInput").value=""; $("#oemInput").value=""; $("#mModel").value=""; $("#mYear").value="";
+  $("#vehBox").className="hidden";
+  $("#results").innerHTML = '<div class="empty">Bir araç tanıtın veya OEM numarası arayın.<br>Sonuçlar burada listelenecek.</div>';
+  $("#count").textContent="—"; $("#csvBtn").classList.add("hidden");
+});
+
+// ---------- Araç kartı ----------
+function renderVehicle(v, vin){
+  const box = $("#vehBox");
+  const bits = [];
+  if(v.year) bits.push("Yıl: "+v.year);
+  if(v.body) bits.push(v.body);
+  if(v.engine) bits.push(v.engine);
+  if(v.cyl) bits.push(v.cyl+" silindir");
+  if(v.fuel) bits.push(v.fuel);
+  if(v.country) bits.push(v.country);
+  box.className="veh";
+  box.innerHTML = `
+    <div class="big">${(v.make||"—")} ${(v.model||"")}</div>
+    <div class="sub">${vin?"VIN: "+vin+" · ":""}Tanınan araç</div>
+    <div class="chips">${bits.map(b=>`<span class="chip">${b}</span>`).join("")}</div>`;
+}
+
+// ---------- Sonuçlar ----------
+function matchesVehicle(p, v){
+  if(!v) return true;
+  return p.compat.some(c=>{
+    const mkOk = c.make && v.make && c.make.toUpperCase()===v.make.toUpperCase();
+    if(!mkOk) return false;
+    if(v.model){
+      const m = v.model.toLowerCase().trim();
+      const cm = (c.model||"").toLowerCase();
+      if(!(cm.includes(m) || m.includes(cm.split(" ")[0]) || cm.split(" ")[0]===m)) {
+      }
+    }
+    if(v.year){
+      const y = parseInt(v.year);
+      if(!isNaN(y) && (y < c.yf-1 || y > c.yt+1)) return false;
+    }
+    return true;
+  });
+}
+
+function renderResults(){
+  let list;
+  if(state.mode==="oem" && state.filterText){
+    const q = state.filterText.toLowerCase().replace(/\s+/g,"");
+    list = PARTS.filter(p=> p.oe.toLowerCase().replace(/[\s-]/g,"").includes(q.replace(/[-]/g,"")) || p.oe.toLowerCase().includes(state.filterText.toLowerCase()) );
+  } else if(state.vehicle){
+    list = PARTS.filter(p=>matchesVehicle(p, state.vehicle));
+  } else {
+    list = PARTS.slice();
+  }
+
+  state.last = list;
+  $("#count").textContent = list.length + " parça";
+  const el = $("#results");
+
+  if(!list.length){
+    el.innerHTML = '<div class="empty">Bu kriterlere uygun parça bulunamadı.<br>Marka/model/yıl aralığını genişletin veya OEM numarası deneyin.</div>';
+    $("#csvBtn").classList.add("hidden");
+    return;
+  }
+
+  el.innerHTML = list.map(p=>{
+    const compatTxt = p.compat.map(c=>`${c.make} ${c.model} (${c.yf}-${c.yt})`).join(" · ");
+    return `<div class="part">
+      <div>
+        <div class="name">${p.name}</div>
+        <div class="oem">${p.oe}</div>
+        <div class="compat">${compatTxt}</div>
+      </div>
+      <div class="right">
+        <span class="brand">${p.brand}</span>
+        <div class="price">${money(p.price)}</div>
+        <div class="stock">● ${p.stock}</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  $("#csvBtn").classList.remove("hidden");
+}
+
+// ---------- CSV indir ----------
+$("#csvBtn").addEventListener("click",()=>{
+  if(!state.last.length) return;
+  const rows = [["Parça","Marka","OEM","Kategori","Fiyat (TL)","Uyumlu Araçlar"]];
+  state.last.forEach(p=>rows.push([p.name,p.brand,p.oe,p.cat,p.price.toFixed(2),p.compat.map(c=>`${c.make} ${c.model} ${c.yf}-${c.yt}`).join("; ")]));
+  const csv = "\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const blob = new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "uygun-parcalar.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>
